@@ -1,0 +1,4 @@
+{{- if and (not (.Page.Scratch.Get "3dmol_loaded")) (or (.Page.HasShortcode "molecule") (.Page.HasShortcode "3dmol")) -}}
+  <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+  {{- .Page.Scratch.Set "3dmol_loaded" true -}}
+{{- end -}}

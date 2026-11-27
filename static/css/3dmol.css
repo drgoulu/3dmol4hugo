@@ -1,0 +1,59 @@
+/* 3Dmol 4 Hugo styles */
+.viewer_3Dmoljs {
+  position: relative;
+  margin: 0.75rem auto;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.viewer_3Dmoljs canvas {
+  display: block;
+}
+
+.molecule-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1rem auto;
+  max-width: 100%;
+}
+
+.molecule-container .viewer_3Dmoljs {
+  margin: 0;
+}
+
+.molecule-ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.88em;
+  margin-top: 0.35rem;
+  text-align: center;
+}
+
+.molecule-ref-link {
+  color: #0066cc;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  transition: color 0.15s ease;
+}
+
+.molecule-ref-link:hover {
+  color: #004499;
+  text-decoration: underline;
+}
+
+.molecule-right {
+  float: right;
+  margin: 0 0 0.75rem 1rem;
+}
+
+.molecule-left {
+  float: left;
+  margin: 0 1rem 0.75rem 0;
+}
+
+.molecule-center {
+  display: flex;
+  margin: 1rem auto;
+  text-align: center;
+}

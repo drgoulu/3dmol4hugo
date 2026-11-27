@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ block "title" . }}{{ .Site.Title }}{{ end }}</title>
+  {{ partial "3dmol/css.html" . }}
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.6;
+      color: #333;
+    }
+    .mol-card {
+      background: #f9f9f9;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1.5rem 0;
+      overflow: hidden;
+    }
+    h1, h2, h3 { color: #111; }
+    code { background: #eee; padding: 0.2rem 0.4rem; border-radius: 4px; font-size: 0.9em; }
+    pre code { display: block; padding: 1rem; overflow-x: auto; background: #282c34; color: #abb2bf; }
+  </style>
+</head>
+<body>
+  <main>
+    {{ block "main" . }}{{ end }}
+  </main>
+  {{ partial "3dmol/js.html" . }}
+</body>
+</html>

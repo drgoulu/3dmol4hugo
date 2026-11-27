@@ -1,0 +1,25 @@
+title: "3Dmol 4 Hugo Demo"
+baseURL: "http://localhost:1313/"
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+
+disableKinds:
+  - taxonomy
+  - term
+
+# Module configuration with defaults
+params:
+  molecule:
+    style: "stick:radius=0.15;sphere:scale=0.3"
+    height: "350px"
+    bg: "0xffffff"
+    spin: "true"
+    show_reference: false
+    link_reference: true
+
+module:
+  imports:
+    - path: github.com/drgoulu/3dmol4hugo

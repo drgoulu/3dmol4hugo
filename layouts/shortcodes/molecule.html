@@ -1,0 +1,212 @@
+{{- /* 3Dmol.js Molecule Shortcode for Hugo */ -}}
+{{- $cfg := site.Params.molecule | default (index site.Params "3dmol") | default dict -}}
+
+{{- $id := printf "mol-%d-%d" .Ordinal now.UnixNano -}}
+{{- $cid := "" -}}
+{{- $pdb := "" -}}
+{{- $src := "" -}}
+{{- $type := "" -}}
+
+{{- if .IsNamedParams -}}
+  {{- with .Get "id" -}}{{- $id = . -}}{{- end -}}
+  {{- $cid = .Get "cid" | default "" -}}
+  {{- $pdb = .Get "pdb" | default "" -}}
+  {{- $src = .Get "src" | default (.Get "href") | default (.Get "url") | default (.Get "file") | default "" -}}
+  {{- $type = .Get "type" | default (.Get "format") | default "" -}}
+{{- else -}}
+  {{- $raw := trim (.Get 0 | default "") " " -}}
+  {{- if or (strings.HasPrefix $raw "cid:") (strings.HasPrefix $raw "CID:") -}}
+    {{- $cid = strings.TrimPrefix "CID:" (strings.TrimPrefix "cid:" $raw) -}}
+  {{- else if or (strings.HasPrefix $raw "pdb:") (strings.HasPrefix $raw "PDB:") -}}
+    {{- $pdb = strings.TrimPrefix "PDB:" (strings.TrimPrefix "pdb:" $raw) -}}
+  {{- else if or (strings.Contains $raw "/") (strings.Contains $raw ".") -}}
+    {{- $src = $raw -}}
+  {{- else if findRE "^[0-9]+$" $raw -}}
+    {{- $cid = $raw -}}
+  {{- else if findRE "^[0-9A-Za-z]{4}$" $raw -}}
+    {{- $pdb = $raw -}}
+  {{- else -}}
+    {{- $src = $raw -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Resolve local Page Bundle resource if $src is relative */ -}}
+{{- if and $src (not (strings.HasPrefix $src "http://")) (not (strings.HasPrefix $src "https://")) (not (strings.HasPrefix $src "/")) -}}
+  {{- with .Page.Resources.GetMatch $src -}}
+    {{- $src = .RelPermalink -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Visual & container parameters */ -}}
+{{- $style := "" -}}
+{{- if .IsNamedParams -}}
+  {{- $style = .Get "style" | default "" -}}
+{{- else if ge (len .Params) 2 -}}
+  {{- $style = .Get 1 | default "" -}}
+{{- end -}}
+{{- if not $style -}}
+  {{- $style = $cfg.style | default "stick:radius=0.15;sphere:scale=0.3" -}}
+{{- end -}}
+
+{{- $width := $cfg.width | default "100%" -}}
+{{- $height := $cfg.height | default "350px" -}}
+{{- $bg := $cfg.bg | default ($cfg.background | default "0xffffff") -}}
+{{- $alpha := $cfg.alpha | default ($cfg.backgroundalpha | default "") -}}
+{{- $spin := string ($cfg.spin | default "true") -}}
+{{- $surface := $cfg.surface | default "" -}}
+{{- $select := $cfg.select | default "" -}}
+{{- $labelres := $cfg.labelres | default "" -}}
+{{- $ui := string ($cfg.ui | default "") -}}
+{{- $float := $cfg.float | default ($cfg.align | default "none") -}}
+{{- $class := "" -}}
+
+{{- if .IsNamedParams -}}
+  {{- with .Get "width" -}}{{- $width = . -}}{{- end -}}
+  {{- with .Get "height" -}}{{- $height = . -}}{{- end -}}
+  {{- with or (.Get "bg") (.Get "background") (.Get "backgroundcolor") -}}{{- $bg = . -}}{{- end -}}
+  {{- with or (.Get "alpha") (.Get "backgroundalpha") -}}{{- $alpha = string . -}}{{- end -}}
+  {{- $param_spin := .Get "spin" -}}
+  {{- if and (ne $param_spin nil) (ne (string $param_spin) "") -}}
+    {{- $spin = string $param_spin -}}
+  {{- end -}}
+  {{- with .Get "surface" -}}{{- $surface = . -}}{{- end -}}
+  {{- with .Get "select" -}}{{- $select = . -}}{{- end -}}
+  {{- with .Get "labelres" -}}{{- $labelres = . -}}{{- end -}}
+  {{- $param_ui := .Get "ui" -}}
+  {{- if and (ne $param_ui nil) (ne (string $param_ui) "") -}}
+    {{- $ui = string $param_ui -}}
+  {{- end -}}
+  {{- with or (.Get "float") (.Get "align") -}}{{- $float = . -}}{{- end -}}
+  {{- with .Get "class" -}}{{- $class = . -}}{{- end -}}
+{{- end -}}
+
+{{- $spin_attr := "" -}}
+{{- if or (eq $spin "true") (eq $spin "1") (eq $spin "yes") (eq $spin "on") -}}
+  {{- $spin_attr = "axis:y;speed:0.5" -}}
+{{- else if or (eq $spin "false") (eq $spin "0") (eq $spin "no") (eq $spin "off") (eq $spin "none") (eq $spin "") -}}
+  {{- $spin_attr = "" -}}
+{{- else -}}
+  {{- $spin_attr = $spin -}}
+{{- end -}}
+
+{{- /* Reference & caption options */ -}}
+{{- $cfg_show_ref := false -}}
+{{- if isset $cfg "show_reference" -}}
+  {{- $cfg_show_ref = $cfg.show_reference -}}
+{{- else if isset $cfg "show_ref" -}}
+  {{- $cfg_show_ref = $cfg.show_ref -}}
+{{- end -}}
+
+{{- $show_ref := $cfg_show_ref -}}
+{{- $caption := "" -}}
+{{- if .IsNamedParams -}}
+  {{- $caption = .Get "caption" | default "" -}}
+  {{- $param_show_ref := .Get "show_reference" | default (.Get "show-reference") | default (.Get "show_ref") | default (.Get "ref") -}}
+  {{- if and (ne $param_show_ref nil) (ne (string $param_show_ref) "") -}}
+    {{- if or (eq $param_show_ref false) (eq $param_show_ref "false") (eq $param_show_ref "0") (eq $param_show_ref "no") (eq $param_show_ref "off") -}}
+      {{- $show_ref = false -}}
+    {{- else if or (eq $param_show_ref true) (eq $param_show_ref "true") (eq $param_show_ref "1") (eq $param_show_ref "yes") (eq $param_show_ref "on") -}}
+      {{- $show_ref = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $cfg_link_ref := true -}}
+{{- if isset $cfg "link_reference" -}}
+  {{- $cfg_link_ref = $cfg.link_reference -}}
+{{- else if isset $cfg "link_ref" -}}
+  {{- $cfg_link_ref = $cfg.link_ref -}}
+{{- end -}}
+
+{{- $link_ref := $cfg_link_ref -}}
+{{- if .IsNamedParams -}}
+  {{- $param_link_ref := .Get "link_reference" | default (.Get "link-reference") | default (.Get "link_ref") | default (.Get "link") -}}
+  {{- if and (ne $param_link_ref nil) (ne (string $param_link_ref) "") -}}
+    {{- if or (eq $param_link_ref false) (eq $param_link_ref "false") (eq $param_link_ref "0") (eq $param_link_ref "no") (eq $param_link_ref "off") -}}
+      {{- $link_ref = false -}}
+    {{- else if or (eq $param_link_ref true) (eq $param_link_ref "true") (eq $param_link_ref "1") (eq $param_link_ref "yes") (eq $param_link_ref "on") -}}
+      {{- $link_ref = true -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $ref_label := $caption -}}
+{{- $ref_url := "" -}}
+{{- if $cid -}}
+  {{- if not $ref_label -}}{{- $ref_label = printf "PubChem CID: %s" $cid -}}{{- end -}}
+  {{- $ref_url = printf "https://pubchem.ncbi.nlm.nih.gov/compound/%s" $cid -}}
+{{- else if $pdb -}}
+  {{- if not $ref_label -}}{{- $ref_label = printf "PDB: %s" (upper $pdb) -}}{{- end -}}
+  {{- $ref_url = printf "https://www.rcsb.org/structure/%s" (upper $pdb) -}}
+{{- else if $src -}}
+  {{- if not $ref_label -}}{{- $ref_label = path.Base $src -}}{{- end -}}
+  {{- $ref_url = $src -}}
+{{- end -}}
+
+{{- if .IsNamedParams -}}
+  {{- with .Get "ref_label" | default (.Get "label") -}}{{- $ref_label = . -}}{{- end -}}
+  {{- with .Get "ref_url" | default (.Get "ref_link") -}}{{- $ref_url = . -}}{{- end -}}
+{{- end -}}
+
+{{- /* Load 3Dmol-min.js once per page */ -}}
+{{- $script_tag := "" -}}
+{{- if not (.Page.Scratch.Get "3dmol_loaded") -}}
+  {{- .Page.Scratch.Set "3dmol_loaded" true -}}
+  {{- $script_tag = `<script src="https://3Dmol.org/build/3Dmol-min.js"></script>` -}}
+{{- end -}}
+
+{{- /* Build 3Dmol viewer attributes */ -}}
+{{- $viewer_width := $width -}}
+{{- if or $show_ref (ne $caption "") -}}
+  {{- $viewer_width = "100%" -}}
+{{- end -}}
+
+{{- $viewer_classes := slice "viewer_3Dmoljs" -}}
+{{- if not (or $show_ref (ne $caption "")) -}}
+  {{- if eq $float "right" -}}
+    {{- $viewer_classes = $viewer_classes | append "molecule-right" -}}
+  {{- else if eq $float "left" -}}
+    {{- $viewer_classes = $viewer_classes | append "molecule-left" -}}
+  {{- else if eq $float "center" -}}
+    {{- $viewer_classes = $viewer_classes | append "molecule-center" -}}
+  {{- end -}}
+  {{- with $class -}}{{- $viewer_classes = $viewer_classes | append . -}}{{- end -}}
+{{- end -}}
+
+{{- $attrs := slice -}}
+{{- $attrs = $attrs | append (printf `id="%s"` $id) -}}
+{{- $attrs = $attrs | append (printf `class="%s"` (delimit $viewer_classes " ")) -}}
+{{- $attrs = $attrs | append (printf `style="width: %s; height: %s; position: relative;"` $viewer_width $height) -}}
+{{- with $cid }}{{ $attrs = $attrs | append (printf `data-cid="%s"` .) }}{{ end -}}
+{{- with $pdb }}{{ $attrs = $attrs | append (printf `data-pdb="%s"` .) }}{{ end -}}
+{{- with $src }}{{ $attrs = $attrs | append (printf `data-href="%s"` .) }}{{ end -}}
+{{- with $type }}{{ $attrs = $attrs | append (printf `data-type="%s"` .) }}{{ end -}}
+{{- with $bg }}{{ $attrs = $attrs | append (printf `data-backgroundcolor="%s"` .) }}{{ end -}}
+{{- with $alpha }}{{ $attrs = $attrs | append (printf `data-backgroundalpha="%s"` .) }}{{ end -}}
+{{- with $select }}{{ $attrs = $attrs | append (printf `data-select="%s"` .) }}{{ end -}}
+{{- with $style }}{{ $attrs = $attrs | append (printf `data-style="%s"` .) }}{{ end -}}
+{{- with $surface }}{{ $attrs = $attrs | append (printf `data-surface="%s"` .) }}{{ end -}}
+{{- with $labelres }}{{ $attrs = $attrs | append (printf `data-labelres="%s"` .) }}{{ end -}}
+{{- if or (eq $ui "true") (eq $ui "1") }}{{ $attrs = $attrs | append `data-ui="true"` }}{{ end -}}
+{{- with $spin_attr }}{{ $attrs = $attrs | append (printf `data-spin="%s"` .) }}{{ end -}}
+
+{{- $viewer_html := printf `<div %s></div>` (delimit $attrs " ") -}}
+
+{{- if and (or $show_ref (ne $caption "")) (ne $ref_label "") -}}
+  {{- $container_classes := slice "molecule-container" -}}
+  {{- if eq $float "right" -}}
+    {{- $container_classes = $container_classes | append "molecule-right" -}}
+  {{- else if eq $float "left" -}}
+    {{- $container_classes = $container_classes | append "molecule-left" -}}
+  {{- else if eq $float "center" -}}
+    {{- $container_classes = $container_classes | append "molecule-center" -}}
+  {{- end -}}
+  {{- with $class -}}{{- $container_classes = $container_classes | append . -}}{{- end -}}
+  {{- $ref_html := $ref_label -}}
+  {{- if and $link_ref $ref_url -}}
+    {{- $ref_html = printf `<a href="%s" class="molecule-ref-link" target="_blank" rel="noopener noreferrer">%s</a>` ($ref_url | safeURL) $ref_label -}}
+  {{- end -}}
+  {{ printf `%s<div class="%s" style="width: %s;">%s<div class="molecule-ref">%s</div></div>` $script_tag (delimit $container_classes " ") $width $viewer_html $ref_html | safeHTML }}
+{{- else -}}
+  {{ printf `%s%s` $script_tag $viewer_html | safeHTML }}
+{{- end -}}
