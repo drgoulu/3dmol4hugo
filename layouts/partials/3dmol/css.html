@@ -1,3 +1,7 @@
+{{- with .Page -}}
+  {{- .Scratch.Delete "3dmol_loaded" -}}
+  {{- .Scratch.Delete "3dmol_last_ordinal" -}}
+{{- end -}}
 {{- with resources.Get "css/3dmol.css" }}
   {{- if hugo.IsProduction }}
     {{- $style := . | minify | fingerprint }}

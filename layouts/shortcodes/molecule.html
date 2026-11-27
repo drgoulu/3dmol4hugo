@@ -148,12 +148,14 @@
   {{- with .Get "ref_url" | default (.Get "ref_link") -}}{{- $ref_url = . -}}{{- end -}}
 {{- end -}}
 
-{{- /* Load 3Dmol-min.js once per page */ -}}
+{{- /* Load 3Dmol-min.js once per page render pass (handles .Summary pass and hugo server rebuilds) */ -}}
 {{- $script_tag := "" -}}
-{{- if not (.Page.Scratch.Get "3dmol_loaded") -}}
-  {{- .Page.Scratch.Set "3dmol_loaded" true -}}
-  {{- $script_tag = `<script src="https://3Dmol.org/build/3Dmol-min.js"></script>` -}}
+{{- $last_ord := .Page.Scratch.Get "3dmol_last_ordinal" -}}
+{{- if or (eq $last_ord nil) (le .Ordinal $last_ord) -}}
+  {{- $script_tag = `<script src="https://3Dmol.org/build/3Dmol-min.js" onload="window.addEventListener('load',function(){if(window.$3Dmol&&$3Dmol.autoload&&(!$3Dmol.viewers||!Object.keys($3Dmol.viewers).length)){$3Dmol.autoload();}});if(document.readyState==='complete'&&window.$3Dmol&&$3Dmol.autoload&&(!$3Dmol.viewers||!Object.keys($3Dmol.viewers).length)){$3Dmol.autoload();}"></script>` -}}
 {{- end -}}
+{{- .Page.Scratch.Set "3dmol_last_ordinal" .Ordinal -}}
+{{- .Page.Scratch.Set "3dmol_loaded" true -}}
 
 {{- /* Build 3Dmol viewer attributes */ -}}
 {{- $viewer_width := $width -}}
